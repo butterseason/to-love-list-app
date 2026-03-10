@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Love List - 專屬我們的研究清單</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://gs.jurieo.com/gemini/fonts-googleapis/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #fdf7f8;
+            color: #4a5d4e;
+        }
+
+        .sakura-pink { background-color: #ffb7c5; }
+        .matcha-green { background-color: #98ad7d; }
+        .matcha-text { color: #5d6d4b; }
+        
+        /* Tier List 顏色 */
+        .tier-s { background: #ff7f7f; } /* 神級 紅 */
+        .tier-a { background: #ffbf7f; } /* 優質 橘 */
+        .tier-b { background: #ffff7f; color: #856404; } /* 普通 黃 */
+        .tier-c { background: #7fff7f; color: #155724; } /* 還有進步空間 綠 */
+
+        .app-card {
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            border-radius: 20px;
+            overflow: hidden;
+            background: white;
+            margin-bottom: 1.25rem;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .banner-img { width: 100%; height: 250px; object-fit: cover; }
+        
+        /* 平滑切換動畫 */
+        .fade-enter-active, .fade-leave-active { transition: opacity 0.3s; }
+        .fade-enter-from, .fade-leave-to { opacity: 0; }
+    </style>
+</head>
+<body>
+
+<div id="app" class="max-w-md mx-auto min-h-screen bg-[#fdf7f8] relative pb-24 shadow-2xl">
+    
+    <div class="relative w-full h-[250px] overflow-hidden">
+        <img src="https://images.unsplash.com/photo-1522673607200-1648832cee98?auto=format&fit=crop&w=1920&q=80" class="banner-img">
+        <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent flex items-end p-6">
+            <h1 class="text-white text-2xl font-bold tracking-widest">Love & Food Study</h1>
+        </div>
+    </div>
+
+    <main class="p-5">
+        
+        <div class="flex bg-white rounded-xl p-1 mb-6 shadow-sm">
+            <button @click="currentView = 'general'" :class="['flex-1 py-2 text-sm rounded-lg transition', currentView === 'general' ? 'sakura-pink text-white shadow' : 'text-gray-400']">願望清單</button>
+            <button @click="currentView = 'fish'" :class="['flex-1 py-2 text-sm rounded-lg transition', currentView === 'fish' ? 'matcha-green text-white shadow' : 'text-gray-400']">全宇宙魚柳包</button>
+            <button @click="currentView = 'matcha'" :class="['flex-1 py-2 text-sm rounded-lg transition', currentView === 'matcha' ? 'bg-emerald-700 text-white shadow' : 'text-gray-400']">抹茶研究</button>
+        </div>
+
+        <section v-if="currentView === 'general'">
+            <div class="app-card sakura-pink p-6 text-white text-center">
+                <p class="text-xs opacity-80 mb-1">DASHBOARD</p>
+                <h2 class="text-5xl font-black mb-1">{{ wishes.length }}</h2>
+                <p class="text-sm">我們還剩這些想做的事...</p>
+            </div>
+            <div v-for="w in wishes" :key="w.id" class="app-card p-4 flex gap-4 items-center">
+                <img :src="w.image" class="w-16 h-16 rounded-lg object-cover">
+                <div class="flex-1">
+                    <h4 class="font-bold text-gray-700">{{ w.title }}</h4>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-pink-50 text-pink-400 border border-pink-100">{{ w.category }}</span>
+                </div>
+            </div>
+        </section>
+
+        <section v-else>
+            <h3 class="font-bold text-lg mb-4 flex items-center">
+                <i :class="['mr-2', currentView === 'fish' ? 'fas fa-fish text-blue-400' : 'fas fa-leaf text-green-600']"></i>
+                {{ currentView === 'fish' ? '全宇宙魚柳包研究' : '抹茶控巡禮' }}
+            </h3>
+
+            <div class="mb-8">
+                <p class="text-xs font-bold text-gray-400 mb-3 uppercase tracking-wider">Wish List / 想試名單</p>
+                <div class="space-y-3">
+                    <div v-for="item in currentThemeData.wish" class="bg-white p-4 rounded-2xl flex justify-between items-center shadow-sm border-l-4" :class="currentView === 'fish' ? 'border-blue-300' : 'border-green-300'">
+                        <div>
+                            <p class="font-medium">{{ item.name }}</p>
+                            <p class="text-[10px] text-gray-400"><i class="fas fa-map-pin mr-1"></i>{{ item.loc }}</p>
+                        </div>
+                        <button class="text-xs text-gray-300 hover:text-pink-400 transition"><i class="fas fa-check-circle text-lg"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <p class="text-xs font-bold text-gray-400 mb-3 uppercase tracking-wider">Tier List / 已食評分</p>
+                <div class="rounded-2xl overflow-hidden shadow-sm border border-gray-100">
+                    <div v-for="tier in ['S', 'A', 'B', 'C']" :key="tier" class="flex border-b border-gray-100 last:border-0 min-h-[60px]">
+                        <div :class="['w-12 flex items-center justify-center font-black text-white', 'tier-' + tier.toLowerCase()]">{{ tier }}</div>
+                        <div class="flex-1 bg-white p-2 flex flex-wrap gap-2 items-center">
+                            <span v-for="shop in getTierItems(tier)" class="text-xs bg-gray-50 px-3 py-1 rounded-full border border-gray-100 text-gray-600 shadow-sm">
+                                {{ shop.name }}
+                            </span>
+                            <span v-if="getTierItems(tier).length === 0" class="text-[10px] text-gray-300 italic">尚未收錄</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white/90 backdrop-blur-md border-t border-gray-100 h-20 flex justify-around items-center px-6 z-40">
+        <div @click="currentView = 'general'" :class="['flex flex-col items-center gap-1', currentView === 'general' ? 'matcha-text' : 'text-gray-300']">
+            <i class="fas fa-home"></i><span class="text-[10px]">首頁</span>
+        </div>
+        <div @click="currentView = 'fish'" :class="['flex flex-col items-center gap-1', currentView === 'fish' ? 'text-blue-500' : 'text-gray-300']">
+            <i class="fas fa-fish"></i><span class="text-[10px]">魚柳包</span>
+        </div>
+        <div @click="currentView = 'matcha'" :class="['flex flex-col items-center gap-1', currentView === 'matcha' ? 'text-green-700' : 'text-gray-300']">
+            <i class="fas fa-leaf"></i><span class="text-[10px]">抹茶</span>
+        </div>
+        <div class="flex flex-col items-center gap-1 text-gray-300">
+            <i class="fas fa-cog"></i><span class="text-[10px]">設定</span>
+        </div>
+    </nav>
+</div>
+
+<script>
+    const { createApp, ref, computed } = Vue;
+
+    createApp({
+        setup() {
+            const currentView = ref('general');
+
+            // 願望清單數據
+            const wishes = ref([
+                { id: 1, title: '大板根森林溫泉', category: '想去的地方', image: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400' },
+                { id: 2, title: '手作對戒課程', category: '想試的體驗', image: 'https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?w=400' }
+            ]);
+
+            // 魚柳包數據
+            const fishData = {
+                wish: [
+                    { name: '中環某老牌餐廳', loc: '中環' },
+                    { name: '美式復古漢堡店', loc: '尖沙咀' }
+                ],
+                eaten: [
+                    { name: 'M記經典', tier: 'B' },
+                    { name: '精品手工魚堡', tier: 'S' },
+                    { name: '超市冷凍氣炸', tier: 'C' }
+                ]
+            };
+
+            // 抹茶數據
+            const matchaData = {
+                wish: [
+                    { name: '中村藤吉', loc: '尖沙咀' },
+                    { name: '丸久小山園', loc: '日本京都' }
+                ],
+                eaten: [
+                    { name: '某店抹茶生乳捲', tier: 'A' },
+                    { name: '便利店抹茶拿鐵', tier: 'C' }
+                ]
+            };
+
+            const currentThemeData = computed(() => {
+                return currentView.value === 'fish' ? fishData : matchaData;
+            });
+
+            const getTierItems = (tier) => {
+                return currentThemeData.value.eaten.filter(item => item.tier === tier);
+            };
+
+            return {
+                currentView, wishes, fishData, matchaData, currentThemeData, getTierItems
+            }
+        }
+    }).mount('#app')
+</script>
+
+</body>
+</html>
